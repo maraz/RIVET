@@ -1,0 +1,14 @@
+#!/bin/sh
+# The root file system is read-only and verified; all state is volatile.
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t securityfs securityfs /sys/kernel/security 2>/dev/null
+mkdir -p /dev/pts && mount -t devpts devpts /dev/pts
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
+mount -t tmpfs -o nosuid,nodev tmpfs /tmp
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /var
+mkdir -p /var/log /var/tmp /var/cache /var/lib
+hostname -F /etc/hostname
+ip link set lo up
+. /etc/os-release
+echo "== $PRETTY_NAME, image ${IMAGE_ID} version ${IMAGE_VERSION}, $(nproc) harts =="

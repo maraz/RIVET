@@ -1,0 +1,17 @@
+/dts-v1/;
+/plugin/;
+/* Reserve 64 KiB of RAM for the TPM event log and point the TPM node at it. */
+&{/} {
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		tcg_log: tcg-event-log@90000000 {
+			reg = <0x0 0x90000000 0x0 0x10000>;
+			no-map;
+		};
+	};
+};
+&{/platform-bus@4000000/tpm_tis@0} {
+	memory-region = <&tcg_log>;
+};

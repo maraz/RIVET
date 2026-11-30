@@ -1,0 +1,5 @@
+# BusyBox init: no service manager, one start-up script, one console
+::sysinit:/etc/rc.sysinit
+ttyS0::respawn:/bin/login -f root
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
