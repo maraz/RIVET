@@ -114,7 +114,7 @@ This section introduces each technology the system is built from: what it is, an
 here. References follow each part. 
 
 | Technology | Role in this system |
-| --- | --- | --- |
+| --- | --- |
 | RISC-V, SBI, OpenSBI | CPU architecture; M-mode firmware below U-Boot | 
 | QEMU `virt` | Emulated board, its device tree, the TPM connection | 
 | Devicetree, FIT | Hardware description and signed command line; the signed boot image format | 
@@ -137,7 +137,7 @@ interrupts, starting harts and power-off. It does so through the **Supervisor Bi
 **OpenSBI** is the reference SBI implementation. QEMU loads it as the default firmware (`-bios`) of the
 `virt` board. It sets up M-mode on every hart and then jumps to the `-kernel` payload in S-mode,
 which here is U-Boot. Linux later uses SBI for its early console (`earlycon=sbi`) and to start the
-other harts. In this design OpenSBI is trusted but not checked (section 7, L1).
+other harts. In this design OpenSBI is trusted but not checked.
 
 References:
 - RISC-V instruction-set manuals, unprivileged and privileged: <https://github.com/riscv/riscv-isa-manual>
@@ -147,18 +147,17 @@ References:
 ### QEMU and the `virt` board
 
 **QEMU** emulates a whole machine. On an x86-64 host it runs RISC-V code with **TCG, the Tiny Code
-Generator**, which translates blocks of guest instructions into host code. (This TCG has nothing to
-do with the Trusted Computing Group of section 10.7.)
+Generator**, which translates blocks of guest instructions into host code. 
 
 The **`virt` board** is a generic machine that exists only in QEMU. It has RAM from `0x80000000`, a
 16550 UART, virtio-mmio devices (the disk here) and a platform bus for devices added on the command
 line, such as the TPM. QEMU generates the board's device tree at start-up. `qemu-run.sh dump` saves
 it (`-M virt,dumpdtb=`), and every device tree in this project starts from that copy, so any change to
 the machine definition means dumping the tree again and re-signing. QEMU 10.2 also adds a random
-`/chosen/rng-seed`, which has to be removed before signing (section 9).
+`/chosen/rng-seed`, which has to be removed before signing.
 
 The TPM is the `tpm-tis-device` front end, a TPM with the TIS register interface mapped into memory.
-`-tpmdev emulator` connects it over a Unix socket to an `swtpm` process on the host (section 10.7).
+`-tpmdev emulator` connects it over a Unix socket to an `swtpm` process on the host.
 
 References:
 - QEMU RISC-V `virt` board: <https://www.qemu.org/docs/master/system/riscv/virt.html>
@@ -207,8 +206,8 @@ FAT partition of the virtio disk and starts Linux with `bootm`. The configuratio
   verify; without such a key, unsigned images still boot. The feature dates from 2013 (LWN article
   below).
 - **Measured boot** (`MEASURED_BOOT`, `TPM_V2`, `TPM2_MMIO`). Before starting the OS, U-Boot extends
-  TPM PCRs with what it loaded and writes an event log in the TCG format (section 10.7).
-- **Lock-down** (`uboot-locked.config`): no prompt and fewer boot commands (section 4).
+  TPM PCRs with what it loaded and writes an event log in the TCG format.
+- **Lock-down** (`uboot-locked.config`): no prompt and fewer boot commands.
 
 References:
 - U-Boot documentation: <https://docs.u-boot.org/en/latest/>
@@ -249,7 +248,7 @@ References:
 - cryptsetup: <https://gitlab.com/cryptsetup/cryptsetup>; `veritysetup(8)`:
   <https://man7.org/linux/man-pages/man8/veritysetup.8.html>; DMVerity notes:
   <https://gitlab.com/cryptsetup/cryptsetup/-/wikis/DMVerity>
-- For section 8.6: dm-crypt <https://docs.kernel.org/admin-guide/device-mapper/dm-crypt.html> and
+- dm-crypt <https://docs.kernel.org/admin-guide/device-mapper/dm-crypt.html> and
   dm-integrity <https://docs.kernel.org/admin-guide/device-mapper/dm-integrity.html>
 
 ### EROFS
@@ -267,7 +266,7 @@ bookkeeping that would need writing, and the image is exactly what the build pro
 blocks. The kernel needs only `EROFS_FS`.
 
 Rebuilding the same tree gives a different root hash, because `mkfs.erofs` uses a random file-system
-UUID and `veritysetup` a random salt. Reproducible images (section 8.8) would need fixed values:
+UUID and `veritysetup` a random salt. Reproducible images would need fixed values:
 `mkfs.erofs -U <uuid> -T <timestamp>` and `veritysetup --salt <hex>`.
 
 References:
@@ -292,8 +291,8 @@ profiles around them. Three of them matter here:
 - the **PC Client Platform TPM Profile (PTP)**: the hardware interfaces, including the **TIS**
   register interface that QEMU's `tpm-tis-device` and Linux's `tpm_tis` driver implement.
 
-Linux's TPM options (`CONFIG_TCG_TPM`, `CONFIG_TCG_TIS`) are named after the Trusted Computing Group,
-not after QEMU's Tiny Code Generator of section 10.2.
+note: Linux's TPM options (`CONFIG_TCG_TPM`, `CONFIG_TCG_TIS`) are named after the Trusted Computing Group,
+not after QEMU's Tiny Code Generator.
 
 **A TPM (Trusted Platform Module)** is a small security processor: a discrete chip, firmware in a
 SoC's isolated execution environment or, here, software. Its **Platform Configuration Registers
@@ -302,8 +301,8 @@ zero only when the platform resets, so the final value is a digest of the whole 
 measurements, in order, and nothing that runs later can restore an earlier value. A TPM 2.0 keeps one
 bank of PCRs per hash algorithm; this project uses the SHA-256 bank. The TPM can also *quote* PCR
 values, signing them with a key it protects, for remote attestation. It can *seal* data so that it is
-released only when the PCRs satisfy a policy (sections 8.5 and 8.6). Its NV indices and monotonic
-counters can hold a rollback minimum (section 8.2).
+released only when the PCRs satisfy a policy. Its NV indices and monotonic
+counters can hold a rollback minimum.
 
 **Verified boot and measured boot** complement each other:
 - *Verified boot enforces.* Each stage checks the next against a known key and refuses to run it
@@ -322,9 +321,9 @@ implementation of TPM 2.0. `qemu-run.sh` starts a fresh `swtpm` for every boot, 
 zero as after a power-on, while the TPM's persistent state stays in `work/tpm/`.
 
 **tpm2-tools** are command-line tools built on the TPM2 Software Stack (TSS) of the tpm2-software
-project. `tpm2_eventlog` parses and replays the event log (section 6.4). `tpm2_quote`,
+project. `tpm2_eventlog` parses and replays the event log. `tpm2_quote`,
 `tpm2_checkquote`, `tpm2_policypcr`, `tpm2_policyauthorize`, `tpm2_create`, `tpm2_unseal` and
-`tpm2_nvdefine` are the building blocks of section 8.
+`tpm2_nvdefine` are the building blocks.
 
 In the guest, the Linux TPM driver exposes the PCRs under `/sys/class/tpm/tpm0/pcr-sha256/`. It finds
 the event log through the TPM node's `memory-region` and exposes it as
@@ -348,7 +347,7 @@ References:
 **Alpine Linux** is a small, security-oriented distribution built on **musl** libc and **BusyBox**,
 with the `apk` package manager. Its *mini root file system* is a tarball of the base system without
 a kernel. Releases are published with a SHA-256 checksum and a GPG signature made with the key of
-Alpine's lead developer, Natanael Copa (`ncopa.asc`); section 6.1 checks both before unpacking. A full
+Alpine's lead developer, Natanael Copa (`ncopa.asc`);both are checked before unpacking. A full
 Alpine installation starts OpenRC. This image uses BusyBox `init` instead, with an `/etc/inittab` that
 runs `/etc/rc.sysinit` once and then a login on the serial console.
 
@@ -377,8 +376,7 @@ References:
 ### Related designs and further reading
 
 - **Android Verified Boot (AVB 2.0)**: dm-verity for system partitions, a signed `vbmeta` structure
-  with hashes and root hashes, A/B slots, and rollback indexes in tamper-evident storage. It is the
-  model for section 8.2.
+  with hashes and root hashes, A/B slots, and rollback indexes in tamper-evident storage. 
   <https://source.android.com/docs/security/features/verifiedboot>,
   <https://android.googlesource.com/platform/external/avb/+/main/README.md>
 - **ChromeOS verified boot**, where dm-verity originated: A/B kernel partitions with try counters.
@@ -389,11 +387,11 @@ References:
   <https://0pointer.net/blog/fitting-everything-together.html>
 - **OSTree**: atomic, versioned updates of file-system trees rather than block images.
   <https://ostreedev.github.io/ostree/>
-- **Keylime**: remote attestation as a service, from TPM quotes and event logs (section 8.5).
+- **Keylime**: remote attestation as a service, from TPM quotes and event logs.
   <https://keylime.dev/>
-- **libp11**: the OpenSSL engine for PKCS#11 tokens behind `mkimage -N pkcs11` (section 8.8).
+- **libp11**: the OpenSSL engine for PKCS#11 tokens behind `mkimage -N pkcs11`.
   <https://github.com/OpenSC/libp11>
-- **Reproducible Builds** and `SOURCE_DATE_EPOCH` (sections 8.1 and 8.8).
+- **Reproducible Builds** and `SOURCE_DATE_EPOCH`.
   <https://reproducible-builds.org/>, <https://reproducible-builds.org/docs/source-date-epoch/>
 
 
