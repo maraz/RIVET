@@ -1,6 +1,9 @@
 # RIVET
 RIVET: RISC-V Image-based Verified-boot Educational Testbed. 
 
+contact: Manolis Marazakis (Institute of Computer Science, FORTH - Greece) |
+email: maraz@ics.forth.gr
+
 ## Background and Motivation
 A conventional distribution is assembled on each machine: a package manager installs and upgrades
 thousands of files in place. Over time every machine becomes slightly different. The root file
@@ -408,4 +411,12 @@ References:
 - **L7. No network, no over-the-air update.** Updates are written from the host with `dd`.
 - **L8. The signing key is a file** (`work/keys/dev.key`), the same key for development and
   "production".
+
+---
+
+Acknowledgements:
+This work has been supported by the HIGHER project (Funded by HADEA/EC, under Grant Agreement Nr 101189612).
+CORDIS record: https://cordis.europa.eu/project/id/101189612
+Project website: https://higher-project.eu
+
 
