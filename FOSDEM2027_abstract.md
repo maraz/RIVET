@@ -1,9 +1,9 @@
 # RIVET: RISC-V Image-based Verified-boot Educational Testbed
 
 Manolis Marazakis (Institute of Computer Science - FORH) | email: maraz@ics.forth.gr
-
+   
 Abstract submitted to Image-Based Linux and Boot Integrity Devroom @ FOSDEM 27 -- Nov. 30, 2027
-
+   
 [ https://uapi-group.org/conferences/conferences/2027-01-30__fosdem-devroom/ ]
 
 ---
@@ -42,5 +42,6 @@ RIVET is available, under the 3-clause BSD license, at: https://github.com/maraz
 ---
 
 This work has been supported by the HIGHER project (Funded by HaDEA/EC, under Grant Agreement Nr 101189612).
- Project website: https://higher-project.eu
+   
+Project website: https://higher-project.eu
 
