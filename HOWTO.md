@@ -123,8 +123,7 @@ $P/qemu-run.sh control.dtb                         # boots version 2; motd ends 
 
 Five checks, each starting from the step 8 layout and putting it back at the end. Lines starting
 with `#   ` are typed into QEMU's console, not the host shell. Quit QEMU with Ctrl-a x whenever it
-stops or loops. `python3 tests/howto_step9.py` (repository root, about 70 s) runs the same five
-checks from this document as written, and confirms the expected results.
+stops or loops. 
 
 ### 9.1 A changed root file system is caught (dm-verity)
 
@@ -199,15 +198,6 @@ mcopy -o -i boot.fat out/image-1.itb ::/fallback.itb && install_primary out/imag
 The first run boots straight into version 2. In the second, every attempt ends in
 `Failed to verify required signature 'key-dev'`, `No bootable image found` and `resetting ...`,
 over and over. No key, not even Ctrl-C, gives a prompt, so 9.4 cannot be done.
-
-## 10. Run the automated tests
-
-```bash
-cd .. && python3 tests/run_all.py                  # 16 steps, 288 checks, all PASS
-```
-
-The suite covers the checks of step 9 and more; `tests/howto_step9.py` checks this document. It changes the disk as it goes and ends in the step
-8 layout. Console logs are in `work/logs/`.
 
 ## Some next steps to try
 

@@ -11,7 +11,7 @@
 #   again: a new build changes its root hash. Delete those files to rebuild it. Installing it on
 #   the disk is always done again, and read back.
 # - Command output goes to <work>/logs/image-step-N.log; the end of the log is shown on failure.
-# - --work DIR uses another build directory than <repository>/work (the tests use that one).
+# - --work DIR uses another build directory than <repository>/work.
 set -euo pipefail
 
 V2_LINE="This is image version 2."
@@ -133,4 +133,4 @@ step8() {
 
 for s in "${STEPS[@]}"; do "step$s"; done
 say "== Done. Boot it: cd $WORK && $P/qemu-run.sh control.dtb   (quit with Ctrl-a x)"
-say "   Then HOWTO.md step 9 (checks by hand) or step 10 (python3 tests/run_all.py)."
+say "   Then HOWTO.md step 9 (checks by hand) or step 10."

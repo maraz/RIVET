@@ -10,7 +10,7 @@
 #   it again. Delete an output to redo it. The signing key and an existing disk.img are never
 #   replaced: images signed with the key, and versions installed on the disk, would be lost.
 # - Command output goes to <work>/logs/prep-step-N.log; the end of the log is shown on failure.
-# - --work DIR builds somewhere other than <repository>/work (the tests use <repository>/work).
+# - --work DIR builds somewhere other than <repository>/work.
 set -euo pipefail
 
 LINUX_TAG=v6.18.65
