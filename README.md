@@ -32,6 +32,8 @@ U-Boot verified boot, a signed FIT image and dm-verity, with **no initramfs and 
 manager**. The userland is the stock Alpine mini root file system with BusyBox init and one
 start-up script.
 
+---
+
 ## Threat model
 
 **Assets.**
@@ -95,16 +97,17 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 | # | Attacker action | Stopped by | Result |
 | --- | --- | --- | --- |
 | 1 | Edits a file in the root partition | dm-verity, at first read | `data block 205 is corrupted`, kernel panic |
-| 2 | Flips a byte of the kernel in the boot image | Kernel hash in the signed configuration | Not booted |
-| 3 | Weakens the command line in place (`ignore_corruption`) | Device-tree hash | Not booted |
-| 4 | Re-signs the boot image with their own key | Required signature, key in control DTB | Not booted |
-| 5 | Supplies a boot image with no signature | Required signature | Not booted |
+| 2 | Flips a byte of the kernel in the boot image | Kernel hash in the signed configuration | No boot |
+| 3 | Weakens the command line in place (`ignore_corruption`) | Device-tree hash | No boot |
+| 4 | Re-signs the boot image with their own key | Required signature, key in control DTB | No boot |
+| 5 | Supplies a boot image with no signature | Required signature | No boot |
 | 6 | Types `booti` / `bootefi` at the prompt | Commands compiled out | Unknown command |
 | 7 | Damages the new version's boot image | Fallback slot | Previous version boots |
 | 8 | At the prompt, boots FIT components directly (`bootm addr:kernel - addr:fdt`) | — | **Bypass** on the standard U-Boot: an unsigned image boots |
 | 9 | At the prompt, `setenv bootargs …; boot` | — | **Bypass** on the standard U-Boot: the genuine image boots without dm-verity and serves a tampered root. **PCR 1 records it** |
 | 10 | Keys and Ctrl-C at the console, locked U-Boot | No prompt, reset loop, Ctrl-C ignored | No prompt in 30 s (86 to 92 resets); 8 and 9 unreachable |
 
+---
 
 ## Component technologies used in the RIVET demonstrator 
 This section introduces each technology the system is built from: what it is, and what it does
