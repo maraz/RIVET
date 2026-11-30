@@ -37,9 +37,10 @@ testable extension for coursework and research.
 
 ---
 
-RIVET is available, under the 3-cluse BSD license, at: https://github.com/maraz/RIVET
+RIVET is available, under the 3-clause BSD license, at: https://github.com/maraz/RIVET
 
 ---
 
-This work has been supported by the HIGHER project (Funded by HADEA/EC, under Grant Agreement Nr 101189612).
+This work has been supported by the HIGHER project (Funded by HaDEA/EC, under Grant Agreement Nr 101189612).
+ Project website: https://higher-project.eu
 
