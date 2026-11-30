@@ -27,9 +27,10 @@ confidentiality and rollback remain out of scope of this demonstrator.
 
 We extend an existing walk-through of basic steps into RIVET, a scripted testbed: an image-based Alpine Linux 
 on an emulated RISC-V platform with Linux kernel v6.18, U-Boot v2026.10 and OpenSBI 1.8. One RSA signature 
-over a FIT configuration pins the kernel, its command-line and, through a dm-verity root hash, every
-block of a read-only EROFS root mounted without an initramfs. Two slots enable A/B updates with fallback, and 
-U-Boot records each boot in a software TPM whose PCRs are predicted from build outputs.
+over a FIT configuration covers the kernel, its device tree, its command-line and, through a dm-verity root hash, 
+every block of a read-only EROFS root mounted without an initramfs. Two slots enable A/B updates with fallback, and 
+U-Boot records each boot (kernel, device tree, and command-line) into a software TPM, whose PCRs are predicted from 
+build outputs alone.
 Script-assisted attack scenarios are demonstrated in the emulation environment, illustrating 
 that no offline attack runs modified code. Tampered blocks panic the kernel, altered, re-signed or unsigned boot images 
 are refused, and a damaged update triggers a fallback. Finally, limitations are identified, with each open gap mapped to a 
