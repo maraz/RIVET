@@ -1,0 +1,7 @@
+# Build tree: kernel and U-Boot sources, Alpine root tree, signing
+# keys, disk and boot images, TPM state and console logs. Never committed.
+/work/
+
+# never commit keys!
+*.key
+*.pem
