@@ -12,7 +12,7 @@ Image-based operating systems, from Android and ChromeOS to embedded devices, re
 boot-integrity mechanisms: verified boot, file-system integrity, measured boot and A/B updates. Each
 mechanism stops only certain attackers, and only while what lies beneath it (firmware, boot loader,
 signing keys) can be trusted. Both limits are hard to see in practice. Production stacks are too
-large to examine end-to-end, textbook accounts stop at the mechanisms. RISC-V, increasingly
+large to examine end-to-end, while textbook accounts stop at the mechanisms. RISC-V, increasingly
 popular in teaching and research, lacks a small, open reference that shows how the essential pieces 
 are composed, which attacks they stop and where they fail. This work presents a demonstrator of
 core concepts of boot integrity in a RISC-V Linux environment, for education and research enablement purposes.
