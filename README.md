@@ -108,19 +108,19 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 
 ## Component technologies used in the RIVET demonstrator 
 This section introduces each technology the system is built from: what it is, and what it does
-here. References follow each part. Section 11 expands the acronyms.
+here. References follow each part. 
 
-| Technology | Role in this system | Section |
+| Technology | Role in this system |
 | --- | --- | --- |
-| RISC-V, SBI, OpenSBI | CPU architecture; M-mode firmware below U-Boot | [10.1](#101-risc-v-sbi-and-opensbi) |
-| QEMU `virt` | Emulated board, its device tree, the TPM connection | [10.2](#102-qemu-and-the-virt-board) |
-| Devicetree, FIT | Hardware description and signed command line; the signed boot image format | [10.3](#103-devicetree-and-the-fit-image-format) |
-| U-Boot | Boot loader: verified boot, measured boot, A/B selection | [10.4](#104-u-boot-verified-and-measured-boot) |
-| Device mapper, dm-verity, dm-init | Block-level integrity of the root, set up without an initramfs | [10.5](#105-linux-device-mapper-dm-verity-and-dm-init) |
-| EROFS | Read-only root file system image | [10.6](#106-erofs) |
-| TCG, TPM 2.0, swtpm, tpm2-tools | Measurement record, event log, basis for attestation and sealing | [10.7](#107-tcg-tpm-20-and-measured-boot) |
-| Alpine Linux, BusyBox | User space | [10.8](#108-alpine-linux-and-busybox) |
-| GPT, FAT, mtools, pexpect | Disk layout, boot partition, test harness | [10.9](#109-disk-image-and-test-tooling) |
+| RISC-V, SBI, OpenSBI | CPU architecture; M-mode firmware below U-Boot | 
+| QEMU `virt` | Emulated board, its device tree, the TPM connection | 
+| Devicetree, FIT | Hardware description and signed command line; the signed boot image format | 
+| U-Boot | Boot loader: verified boot, measured boot, A/B selection | 
+| Device mapper, dm-verity, dm-init | Block-level integrity of the root, set up without an initramfs | 
+| EROFS | Read-only root file system image | 
+| TCG, TPM 2.0, swtpm, tpm2-tools | Measurement record, event log, basis for attestation and sealing | 
+| Alpine Linux, BusyBox | User space | 
+| GPT, FAT, mtools, pexpect | Disk layout, boot partition, test harness | 
 
 ### RISC-V, SBI and OpenSBI
 
