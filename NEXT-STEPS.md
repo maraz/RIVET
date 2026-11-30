@@ -8,7 +8,7 @@ The limitations interact, so the order of work matters:
 
 The approaches below use features present in the components already in use, unless marked
 otherwise. None of them has been built or tested here yet. Each one ends with the test step that
-would prove it, in the style of `tests/run_all.py`.
+would prove it.
 
 ## Extend the chain of trust below U-Boot (L1)
 
@@ -221,4 +221,4 @@ The usual design, as in Android verified boot, has three parts:
 | UKI | Unified Kernel Image (kernel, initrd and command line in one signed EFI binary) |
 | VBE | Verified Boot for Embedded, a family of U-Boot boot methods |
 | verity root hash | Top hash of the dm-verity tree; it stands for every block of the root image |
-| WSL | Windows Subsystem for Linux |
+
