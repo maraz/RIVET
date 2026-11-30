@@ -87,6 +87,21 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 → command line in that device tree → dm-verity root hash → every block of the root file system
 ```
 
+## Attack sequences and outcomes (all tested)
+
+| # | Attacker action | Stopped by | Result |
+| --- | --- | --- | --- |
+| 1 | Edits a file in the root partition | dm-verity, at first read | `data block 205 is corrupted`, kernel panic |
+| 2 | Flips a byte of the kernel in the boot image | Kernel hash in the signed configuration | Not booted |
+| 3 | Weakens the command line in place (`ignore_corruption`) | Device-tree hash | Not booted |
+| 4 | Re-signs the boot image with their own key | Required signature, key in control DTB | Not booted |
+| 5 | Supplies a boot image with no signature | Required signature | Not booted |
+| 6 | Types `booti` / `bootefi` at the prompt | Commands compiled out | Unknown command |
+| 7 | Damages the new version's boot image | Fallback slot | Previous version boots |
+| 8 | At the prompt, boots FIT components directly (`bootm addr:kernel - addr:fdt`) | — | **Bypass** on the standard U-Boot: an unsigned image boots |
+| 9 | At the prompt, `setenv bootargs …; boot` | — | **Bypass** on the standard U-Boot: the genuine image boots without dm-verity and serves a tampered root. **PCR 1 records it** |
+| 10 | Keys and Ctrl-C at the console, locked U-Boot | No prompt, reset loop, Ctrl-C ignored | No prompt in 30 s (86 to 92 resets); 8 and 9 unreachable |
+
 ## Limitations
 - **L1. The first links are trusted, not checked.** Nothing verifies or measures OpenSBI, U-Boot or the
   control device tree. PCR 0 only holds U-Boot's self-reported version string, including its build
@@ -104,5 +119,4 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 - **L7. No network, no over-the-air update.** Updates are written from the host with `dd`.
 - **L8. The signing key is a file** (`work/keys/dev.key`), the same key for development and
   "production".
-
 
