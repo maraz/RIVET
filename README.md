@@ -396,28 +396,28 @@ References:
 
 
 ## Limitations
-- **L1. The first links are trusted, not checked.** Nothing verifies or measures OpenSBI, U-Boot or the
+- **[L1] The first links are trusted, not checked.** Nothing verifies or measures OpenSBI, U-Boot or the
   control device tree. PCR 0 only holds U-Boot's self-reported version string, including its build
   time. The trust anchor is effectively whoever controls the QEMU command line.
-- **L2. No rollback protection.** Any image ever signed boots, including old vulnerable ones. The
+- **[L2] No rollback protection.** Any image ever signed boots, including old vulnerable ones. The
   fallback depends on that.
-- **L3. Fallback covers the boot image only.** A corrupted root partition under a valid boot image
+- **[L3] Fallback covers the boot image only.** A corrupted root partition under a valid boot image
   panics on every boot. So does a new version that verifies but fails in user space.
-- **L4. The standard U-Boot prompt defeats verified boot** (attacks 8 and 9). The locked build closes
+- **[L4] The standard U-Boot prompt defeats verified boot** (attacks 8 and 9). The locked build closes
   this, but still contains `dhcp`/`tftp` (the board's default environment needs them), which can load
   files but not boot them.
-- **L5. Measured boot records, but nobody checks.** There is no attestation and no sealing, so a
+- **[L5] Measured boot records, but nobody checks.** There is no attestation and no sealing, so a
   wrong PCR 1 (attack 9) has no consequence.
-- **L6. No persistent state.** All state is tmpfs and lost at power-off.
-- **L7. No network, no over-the-air update.** Updates are written from the host with `dd`.
-- **L8. The signing key is a file** (`work/keys/dev.key`), the same key for development and
+- **L6] No persistent state.** All state is tmpfs and lost at power-off.
+- **[L7] No network, no over-the-air update.** Updates are written from the host with `dd`.
+- **[L8] The signing key is a file** (`work/keys/dev.key`), the same key for development and
   "production".
 
 ---
 
 Acknowledgements:
-This work has been supported by the HIGHER project (Funded by HADEA/EC, under Grant Agreement Nr 101189612).
-CORDIS record: https://cordis.europa.eu/project/id/101189612
-Project website: https://higher-project.eu
+This work has been supported by the HIGHER project (Funded by HADEA/EC, under Grant Agreement Nr 101189612).   
+CORDIS record: https://cordis.europa.eu/project/id/101189612   
+Project website: https://higher-project.eu   
 
 
