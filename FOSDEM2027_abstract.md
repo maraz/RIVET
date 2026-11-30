@@ -1,15 +1,19 @@
 # RIVET: RISC-V Image-based Verified-boot Educational Testbed
 
 Manolis Marazakis (Institute of Computer Science - FORH) | email: maraz@ics.forth.gr
+
 Abstract submitted to Image-Based Linux and Boot Integrity Devroom @ FOSDEM 27 -- Nov. 30, 2027
+
 [ https://uapi-group.org/conferences/conferences/2027-01-30__fosdem-devroom/ ]
+
+---
 
 Image-based operating systems, from Android and ChromeOS to embedded devices, rely on a chain of
 boot-integrity mechanisms: verified boot, file-system integrity, measured boot and A/B updates. Each
 mechanism stops only certain attackers, and only while what lies beneath it (firmware, boot loader,
 signing keys) can be trusted. Both limits are hard to see in practice. Production stacks are too
 large to examine end-to-end, textbook accounts stop at the mechanisms. RISC-V, increasingly
-central to teaching and research, lacks a small, open reference that shows how the essential pieces 
+popular in teaching and research, lacks a small, open reference that shows how the essential pieces 
 are composed, which attacks they stop and where they fail. This work presents a demonstrator of
 core concepts of boot integrity in a RISC-V Linux environment, for education and research enablement purposes.
 
