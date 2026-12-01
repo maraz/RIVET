@@ -61,7 +61,7 @@ The usual design, as in Android verified boot, has three parts:
 - *Test:* set the minimum to 2 and install version 1 as primary with no fallback. U-Boot must refuse
   it while version 2 still boots.
 
-## 8.3 Recover from a bad root file system: trial boot and boot counting (L3)
+## Recover from a bad root file system: trial boot and boot counting (L3)
 
 - **Count boot attempts in U-Boot.**
   - With `BOOTCOUNT_LIMIT`, U-Boot increments a counter on every boot. Once it exceeds `bootlimit`,
@@ -81,7 +81,7 @@ The usual design, as in Android verified boot, has three parts:
 - *Test:* corrupt root-b under a valid version 2. After `bootlimit` panics and resets, version 1 must
   boot without any help.
 
-## 8.4 Keep the boot loader closed (L4)
+## Keep the boot loader closed (L4)
 
 - **Ship only the locked build.** Keep the standard build for development, signed with a different
   key, so a development U-Boot cannot boot production images.
@@ -97,7 +97,7 @@ The usual design, as in Android verified boot, has three parts:
 - *Test:* on a U-Boot that still has a prompt but sets `bootargs:sr`, `setenv bootargs …` must be
   refused.
 
-## 8.5 From measurement to enforcement: attestation and sealing (L5)
+## From measurement to enforcement: attestation and sealing (L5)
 
 - **Remote attestation.**
   1. The device creates an attestation key in its TPM; on hardware it is certified via the TPM's
@@ -121,7 +121,7 @@ The usual design, as in Android verified boot, has three parts:
   pin it per U-Boot release.
 - *Test:* unsealing works on version 1 and version 2, and fails after the `bootargs` bypass of attack 9.
 
-## 8.6 Persistent state, done safely (L6)
+## Persistent state, done safely (L6)
 
 - **Add a data partition.**
   - It needs a new GPT entry and a mount in `rc.sysinit`, for example `/var`. The device tree and the
@@ -138,7 +138,7 @@ The usual design, as in Android verified boot, has three parts:
   toolchain.
 - *Test:* data written in one boot is present in the next, and unreadable after the attack-9 bypass.
 
-## 8.7 Network and over-the-air updates (L7)
+## Network and over-the-air updates (L7)
 
 - **Add a network device** (`virtio-net`). This changes QEMU's device tree, so dump it again and
   re-sign every image and `control.dtb`, as `qemu-run.sh` warns.
@@ -154,7 +154,7 @@ The usual design, as in Android verified boot, has three parts:
   design above that is the only writable path into the OS, so keep it small.
 - *Test:* run the update from inside the guest, then repeat the update and fallback checks of Phase 8.
 
-## 8.8 Protect the signing key (L8)
+## Protect the signing key (L8)
 
 - **Move the key into an HSM or a smart card.** `mkimage` signs through OpenSSL engines:
   `mkimage -N pkcs11 -k "pkcs11:…"` uses the PKCS#11 engine (libp11), as documented in U-Boot's

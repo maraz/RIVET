@@ -4,6 +4,41 @@ RIVET: RISC-V Image-based Verified-boot Educational Testbed.
 contact: Manolis Marazakis (Institute of Computer Science, FORTH - Greece) |
 email: maraz@ics.forth.gr
 
+## At a glance
+
+- **What it is.** A minimal image-based Linux distribution on QEMU's RISC-V `virt` machine: Alpine
+  3.24 user space, Linux 6.18, U-Boot v2026.10 and OpenSBI 1.8, built and installed by the scripts
+  in this repository. No hardware is needed.
+- **How it protects itself.** The OS is a read-only EROFS image protected by dm-verity. Its root hash
+  sits in the kernel command line, inside a FIT image signed with RSA, so one signature covers the
+  kernel, the command line and every block of the root file system. There is no initramfs: the
+  kernel builds the verity device itself. Two slots give A/B updates with automatic fallback, and a
+  TPM records what was booted.
+- **What it stops.** Someone with offline access to the disk cannot make modified code run: a changed
+  block panics the kernel; modified, re-signed or unsigned boot images are refused; and a damaged
+  update falls back to the previous version.
+- **What it does not stop.** At the standard U-Boot prompt, verified boot can be bypassed in two
+  ways: by booting an image's parts directly, and by setting `bootargs`, which replaces the signed
+  command line after verification. Measured boot records only the second: it records what booted,
+  not whether it was verified. A second U-Boot build with no prompt closes both.
+- **What is still open.** Eight limitations, each with a proposed next step and the test that would
+  prove it: [Limitations](#limitations) and [NEXT-STEPS.md](NEXT-STEPS.md).
+
+## Getting started
+
+| What | Where |
+| --- | --- |
+| Build and run from an empty directory, step by step | [HOWTO.md](HOWTO.md) |
+| HOWTO steps 1–5 in one go: kernel, U-Boot, Alpine root tree, disk, keys (asks for sudo once) | `./prep-steps.sh` |
+| HOWTO steps 6 and 8: build and install versions 1 and 2 (asks for sudo once) | `./image-steps.sh` |
+| HOWTO step 7: boot what is installed (`--locked` for the locked U-Boot) | `./boot-step.sh` |
+| HOWTO step 9: five guided checks, including the attacks below | `./demo-step-standalone.sh` |
+| Scripts and configuration fragments | `alpine-ibd-scripts/` |
+| A next step for each limitation | [NEXT-STEPS.md](NEXT-STEPS.md) |
+| FOSDEM 2027 abstract (submitted) | [FOSDEM2027_abstract.md](FOSDEM2027_abstract.md) |
+
+The host is Ubuntu 26.04 on x86-64; four of the steps need `sudo` (HOWTO.md).
+
 ## Background and Motivation
 A conventional distribution is assembled on each machine: a package manager installs and upgrades
 thousands of files in place. Over time every machine becomes slightly different. The root file
@@ -31,6 +66,29 @@ systemd "image-based Linux" designs. This demonstrator shows the smallest embedd
 U-Boot verified boot, a signed FIT image and dm-verity, with **no initramfs and no service
 manager**. The userland is the stock Alpine mini root file system with BusyBox init and one
 start-up script.
+
+### Why no initramfs
+
+An initramfs exists to load the modules needed to reach the root, assemble the root and find it.
+Here the kernel does all three itself: every driver is built in (no module support), dm-init builds
+the verity device from `dm-mod.create=`, and the verity table names the partitions by label. The
+kernel is also built without initrd support. Leaving the initramfs out:
+
+- **keeps the meaning of the signed command line in the signed kernel.** With an initramfs, a
+  `roothash=` argument means whatever its scripts do with it;
+- **runs no user space as root before the root is verified;**
+- **fails closed, with no rescue shell.** A missing partition leaves the kernel waiting, a changed
+  block panics it. An initramfs rescue shell has been a real bypass (CVE-2016-4484);
+- **closes an input that U-Boot does not check.** `bootm` accepts a raw ramdisk as its second
+  argument, with no signature, and this kernel ignores any initrd (from the U-Boot source; not
+  tested);
+- **leaves one less artefact to predict and to reproduce.**
+
+The cost: dm-init builds fixed tables only. It cannot discover partitions, check a separate
+root-hash signature or unseal a TPM key for an encrypted root, and every driver must be built in. A
+signed initramfs, as in a Unified Kernel Image, is also sound; leaving it out reduces what has to be
+trusted and reviewed. Persistent state can still be encrypted and unlocked from the verified root
+(NEXT-STEPS.md, L6).
 
 ---
 
@@ -92,7 +150,25 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 → command line in that device tree → dm-verity root hash → every block of the root file system
 ```
 
+### Disk layout (`disk.img`, GPT, 512 MiB)
+
+| Partition | Size | Content | Partition type |
+| --- | --- | --- | --- |
+| `boot` (vda1) | 64 MiB | FAT: `primary.itb`, `fallback.itb` | Basic data |
+| `root-a` / `verity-a` (vda2/vda3) | 160 / 16 MiB | EROFS image and hash tree, slot A | Linux root / root verity (RISC-V 64), read-only flag |
+| `root-b` / `verity-b` (vda4/vda5) | 160 / 16 MiB | EROFS image and hash tree, slot B | As slot A |
+
+Each boot image names its own slot by partition label (`PARTLABEL=root-a`), so the slot is chosen by
+choosing the boot image. The root and verity partitions carry the RISC-V 64 types of the
+Discoverable Partitions Specification (root `72ec70a6-cf74-40e6-bd49-4bda08e8f224`, root verity
+`b6ed5582-440b-4209-b8da-5ff7c419ea3d`) and its read-only flag, so that tools following the
+specification can tell what each partition holds. Nothing in the boot path reads them.
+`alpine-ibd-scripts/part.sh table` lists them.
+
 ## Attack sequences and outcomes (all tested)
+
+The automated tests behind this table are in the development repository. HOWTO step 9
+(`./demo-step-standalone.sh`) repeats attacks 1, 4, 8, 9 and 10 by hand.
 
 | # | Attacker action | Stopped by | Result |
 | --- | --- | --- | --- |
@@ -103,7 +179,7 @@ key in control.dtb → signature over the FIT configuration → hashes of the ke
 | 5 | Supplies a boot image with no signature | Required signature | No boot |
 | 6 | Types `booti` / `bootefi` at the prompt | Commands compiled out | Unknown command |
 | 7 | Damages the new version's boot image | Fallback slot | Previous version boots |
-| 8 | At the prompt, boots FIT components directly (`bootm addr:kernel - addr:fdt`) | — | **Bypass** on the standard U-Boot: an unsigned image boots |
+| 8 | At the prompt, boots FIT components directly (`bootm addr:kernel - addr:fdt`) | — | **Bypass** on the standard U-Boot: an unsigned image boots. PCRs as in a normal boot (the image's kernel and device tree are genuine) |
 | 9 | At the prompt, `setenv bootargs …; boot` | — | **Bypass** on the standard U-Boot: the genuine image boots without dm-verity and serves a tampered root. **PCR 1 records it** |
 | 10 | Keys and Ctrl-C at the console, locked U-Boot | No prompt, reset loop, Ctrl-C ignored | No prompt in 30 s (86 to 92 resets); 8 and 9 unreachable |
 
@@ -209,6 +285,14 @@ FAT partition of the virtio disk and starts Linux with `bootm`. The configuratio
   TPM PCRs with what it loaded and writes an event log in the TCG format.
 - **Lock-down** (`uboot-locked.config`): no prompt and fewer boot commands.
 
+**Why v2026.10.** The walk-through this testbed started from used U-Boot v2025.10, which is open to
+CVE-2026-46728: the list of nodes a FIT configuration signature covers (`hashed-nodes`) is not
+itself signed, so a rewritten FIT can boot any kernel and device tree, hence any command line,
+without the key. Binarly published six related memory-safety bugs in the same code. v2026.10 fixes
+all of them. The upgrade came with a trap: since v2026.01 the board's `DISTRO_DEFAULTS` selects
+`LEGACY_IMAGE_FORMAT`, which would boot unsigned legacy images. `uboot-verified.config` turns it off,
+and `prep-steps.sh` checks after every build that legacy images stay off.
+
 References:
 - U-Boot documentation: <https://docs.u-boot.org/en/latest/>
 - U-Boot on QEMU RISC-V: <https://docs.u-boot.org/en/latest/board/emulation/qemu-riscv.html>
@@ -217,6 +301,8 @@ References:
 - U-Boot measured boot: <https://docs.u-boot.org/en/latest/usage/measured_boot.html>
 - S. Glass, "Verified U-Boot", LWN.net, 2013: <https://lwn.net/Articles/571031/>
 - Source repository: <https://source.denx.de/u-boot/u-boot>
+- CVE-2026-46728: <https://nvd.nist.gov/vuln/detail/cve-2026-46728>; Binarly, "Unfit to Boot":
+  <https://www.binarly.io/blog/unfit-to-boot-breaking-u-boots-fit-signature-verification>
 
 ### Linux device mapper: dm-verity and dm-init
 
@@ -313,8 +399,17 @@ counters can hold a rollback minimum.
   unseal a secret.
 
 This project uses both, and attack 9 shows why: verification was bypassed, but PCR 1 recorded the
-change. The event log says *what* was measured; replaying it must reproduce the PCR values, and
-`predict-pcr.py` computes the expected PCR 1 and PCR 8 from the build outputs.
+change. Attack 8 shows the limit: when an image's genuine kernel and device tree are booted without
+any signature check, the PCRs are those of a normal boot. Measured boot records *what* booted, not
+*whether it was verified*. UEFI keeps the Secure Boot state in PCR 7 for that; U-Boot's FIT
+verification has no counterpart. The event log says *what* was measured; replaying it must
+reproduce the PCR values, and `predict-pcr.py` computes the expected PCR 1 and PCR 8 from the
+build outputs.
+
+The UAPI Group's Linux TPM PCR Registry lists which PCRs the components of a Linux boot use, so that
+they do not conflict. It covers UEFI components only, and U-Boot's choices differ from theirs: the
+kernel goes into PCR 8, which the registry lists for GRUB's commands and command line, and the
+command line override into PCR 1, with the device tree.
 
 **swtpm** is a software TPM emulator built on **libtpms**, a library derived from the TCG reference
 implementation of TPM 2.0. `qemu-run.sh` starts a fresh `swtpm` for every boot, so the PCRs start at
@@ -336,6 +431,7 @@ References:
 - TCG PC Client Platform TPM Profile (PTP): <https://trustedcomputinggroup.org/resource/pc-client-platform-tpm-profile-ptp-specification/>
 - W. Arthur and D. Challener, *A Practical Guide to TPM 2.0*, Apress 2015 (open access):
   <https://doi.org/10.1007/978-1-4302-6584-9>
+- UAPI.7 Linux TPM PCR Registry: <https://uapi-group.org/specifications/specs/linux_tpm_pcr_registry/>
 - Linux TPM documentation: <https://docs.kernel.org/security/tpm/index.html>; event log:
   <https://docs.kernel.org/security/tpm/tpm_event_log.html>
 - swtpm: <https://github.com/stefanberger/swtpm>; libtpms: <https://github.com/stefanberger/libtpms>
@@ -363,12 +459,32 @@ References:
 - **GPT (GUID Partition Table)** is the partition format defined in the UEFI specification. Each entry
   has a name, which the kernel accepts as `PARTLABEL=`. That is how a signed command line names its
   slot without depending on device numbering.
+- The **Discoverable Partitions Specification** (UAPI.2) assigns GPT partition type UUIDs by role
+  and architecture, so that tools can find the root, its verity data and other partitions without
+  configuration. The root and verity partitions here use its RISC-V 64 types.
 - **FAT** holds the boot partition, which U-Boot reads natively. **mtools** (`mcopy`, `mdel`) edit
   the FAT image as an ordinary file, without mounting it and without root rights.
 
 References:
 - UEFI specification (GPT disk layout is chapter 5): <https://uefi.org/specifications>
+- UAPI.2 Discoverable Partitions Specification:
+  <https://uapi-group.org/specifications/specs/discoverable_partitions_specification/>
 - GNU mtools: <https://www.gnu.org/software/mtools/>
+
+### Reproducible builds
+
+`predict-pcr.py` computes PCR 1 and PCR 8 from the build outputs at hand. A second party who builds
+the same version gets different values today:
+- `veritysetup` picks a random salt, and `mkfs.erofs` a random file-system UUID (see EROFS above),
+  so the root hash, the command line and PCR 1 change on every build;
+- PCR 0 holds U-Boot's build time;
+- QEMU's device tree dump leaves 3 bytes of its random `rng-seed` in the padding after
+  `stdout-path`: `fdtput -d` removes the property, not those bytes, so every device tree built from
+  it differs between dumps.
+
+Fixed values (`veritysetup --salt`, `mkfs.erofs -U … -T …`, `SOURCE_DATE_EPOCH`) and a
+`dtc -I dtb -O dtb` pass after `fdtput -d` would make the reference values shareable. None is done
+yet.
 
 ### Related designs and further reading
 
@@ -379,7 +495,7 @@ References:
 - **ChromeOS verified boot**, where dm-verity originated: A/B kernel partitions with try counters.
   <https://www.chromium.org/chromium-os/chromiumos-design-docs/verified-boot/>
 - **UAPI Group specifications** (Discoverable Partitions, Boot Loader Specification, Unified Kernel
-  Images) and L. Poettering, "Fitting Everything Together" (2022): the systemd view of image-based
+  Images, Linux TPM PCR Registry) and L. Poettering, "Fitting Everything Together" (2022): the systemd view of image-based
   Linux with TPM-bound encryption. <https://uapi-group.org/specifications/>,
   <https://0pointer.net/blog/fitting-everything-together.html>
 - **OSTree**: atomic, versioned updates of file-system trees rather than block images.
@@ -393,6 +509,10 @@ References:
 
 
 ## Limitations
+
+Each limitation has a proposed next step, and the test that would prove it, in
+[NEXT-STEPS.md](NEXT-STEPS.md).
+
 - **[L1] The first links are trusted, not checked.** Nothing verifies or measures OpenSBI, U-Boot or the
   control device tree. PCR 0 only holds U-Boot's self-reported version string, including its build
   time. The trust anchor is effectively whoever controls the QEMU command line.
@@ -405,7 +525,7 @@ References:
   files but not boot them.
 - **[L5] Measured boot records, but nobody checks.** There is no attestation and no sealing, so a
   wrong PCR 1 (attack 9) has no consequence.
-- **L6] No persistent state.** All state is tmpfs and lost at power-off.
+- **[L6] No persistent state.** All state is tmpfs and lost at power-off.
 - **[L7] No network, no over-the-air update.** Updates are written from the host with `dd`.
 - **[L8] The signing key is a file** (`work/keys/dev.key`), the same key for development and
   "production".
