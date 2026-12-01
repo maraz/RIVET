@@ -4,6 +4,7 @@
 #
 # usage: ./demo-step-standalone.sh [CHECK ...]     CHECK: 1 2 3 4 5 (or 9.1 ... 9.5); default all
 #
+# - It first lists the checks it will run, with a line on what each does, and starts on Enter.
 # - For each check it prints what to expect and what to type, runs the host commands, and boots
 #   QEMU on your terminal for you to drive. Quit QEMU with Ctrl-a x whenever it stops or loops.
 #   Afterwards the step 8 layout is checked and put back if needed, also after Ctrl-C or an error.
@@ -18,7 +19,7 @@ P=../alpine-ibd-scripts                       # as in HOWTO.md step 1, relative 
 CHECKS=()
 for a in "$@"; do
   case $a in
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     [1-5]) CHECKS+=("9.$a") ;;
     9.[1-5]) CHECKS+=("$a") ;;
     *) echo "unknown argument: $a (try --help)" >&2; exit 2 ;;
@@ -101,10 +102,24 @@ boot() {             # boot [UBOOT] -- console lines...: show what to type, then
   if [ -n "$uboot" ]; then UBOOT=$uboot $P/qemu-run.sh control.dtb; else $P/qemu-run.sh control.dtb; fi || true
   echo
 }
-begin() {            # begin NUM TITLE EXPECTED
+declare -A TITLE=(   # one line per check: what it shows (also its heading)
+  [9.1]="A changed root file system is caught (dm-verity)"
+  [9.2]="Only images signed with your key boot; the previous version takes over (verified boot)"
+  [9.3]="The TPM records what booted, and the host predicts it (measured boot)"
+  [9.4]="The standard U-Boot prompt can switch dm-verity off, and PCR 1 shows it"
+  [9.5]="The locked U-Boot offers no prompt"
+)
+declare -A DOES=(    # one line per check: what it does, for the list at the start
+  [9.1]="overwrite 7 bytes of /etc/motd in slot B's root, boot: dm-verity panics on reading it"
+  [9.2]="sign version 2 with another key, boot: U-Boot refuses it and boots version 1"
+  [9.3]="boot, read PCRs 0, 1, 8 and 9, compare PCRs 1 and 8 with the host's prediction"
+  [9.4]="overwrite /etc/motd in slot B's root, replace bootargs at the U-Boot prompt: no dm-verity"
+  [9.5]="boot with the locked U-Boot, then with only the other key's image: resets forever"
+)
+begin() {            # begin NUM EXPECTED
   CURRENT=$1
-  printf '\n== %s %s\n\n   Expected:\n' "$1" "$2"
-  printf '%s\n' "$3" | sed 's/^/     /'
+  printf '\n== %s %s\n\n   Expected:\n' "$1" "${TITLE[$1]}"
+  printf '%s\n' "$2" | sed 's/^/     /'
   echo
   layout_ok || { echo "   Setting up the step 8 layout first ..."; put_back; }
 }
@@ -116,7 +131,7 @@ TAMPER=(
 )
 
 check_9.1() {
-  begin 9.1 "A changed root file system is caught (dm-verity)" \
+  begin 9.1 \
 "device-mapper: verity: 254:4: data block … is corrupted as soon as /etc/motd is read,
 then Kernel panic - not syncing: dm-verity device corrupted. Fallback does not help here:
 it covers boot images only."
@@ -126,7 +141,7 @@ it covers boot images only."
 }
 
 check_9.2() {
-  begin 9.2 "Only images signed with your key boot; the previous version takes over (verified boot)" \
+  begin 9.2 \
 "sha256,rsa2048:dev- error! and Failed to verify required signature 'key-dev' for
 /primary.itb. U-Boot then verifies /fallback.itb and the login banner says
 image alpine-ibd version 1."
@@ -139,7 +154,7 @@ image alpine-ibd version 1."
 }
 
 check_9.3() {
-  begin 9.3 "The TPM records what booted, and the host predicts it (measured boot)" \
+  begin 9.3 \
 "PCR 1 (device tree: command line and root hash) and PCR 8 (kernel) must equal the
 prediction printed after QEMU. PCR 0 holds U-Boot's version string; PCR 9 is the same on
 every boot. Note the PCR 1 value for 9.4."
@@ -148,7 +163,7 @@ every boot. Note the PCR 1 value for 9.4."
 }
 
 check_9.4() {
-  begin 9.4 "The standard U-Boot prompt can switch dm-verity off, and PCR 1 shows it" \
+  begin 9.4 \
 "The genuine version 2 passes every signature check, but U-Boot replaces its signed command
 line with yours. No dm-verity device is built, and the login shows Pwned!! to Alpine!
 without an error. PCR 1 differs from 9.3, so a remote verifier would notice."
@@ -160,7 +175,7 @@ without an error. PCR 1 differs from 9.3, so a remote verifier would notice."
 }
 
 check_9.5() {
-  begin 9.5 "The locked U-Boot offers no prompt" \
+  begin 9.5 \
 "The first run boots straight into version 2. In the second, every attempt ends in
 Failed to verify required signature 'key-dev', No bootable image found and resetting ...,
 over and over. No key, not even Ctrl-C, gives a prompt, so 9.4 cannot be done."
@@ -172,9 +187,17 @@ over and over. No key, not even Ctrl-C, gives a prompt, so 9.4 cannot be done."
 }
 
 echo "== HOWTO.md step 9 by hand"
-echo "   Five checks, each starting from the step 8 layout and putting it back at the end."
 echo "   Partitions (root and verity types from the Discoverable Partitions Specification):"
 $P/part.sh table | sed 's/^/     /'
+echo
+echo "   What follows, in this order (each check starts from the step 8 layout and puts it back):"
+for c in "${CHECKS[@]}"; do
+  printf '     %s  %s\n          %s\n' "$c" "${TITLE[$c]}" "${DOES[$c]}"
+done
+echo "   For each: what to expect, the host commands (run for you), then a QEMU boot for you to"
+echo "   drive. Quit QEMU with Ctrl-a x whenever it stops or loops."
+read -r -p $'\nPress Enter to start (Ctrl-C to stop) ... ' _ ||
+  { echo; echo "No input: stopped before the first check, nothing changed." >&2; exit 1; }
 SUMMARY=()
 for i in "${!CHECKS[@]}"; do
   c=${CHECKS[$i]}
