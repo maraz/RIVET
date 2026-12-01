@@ -8,7 +8,7 @@ Abstract submitted to Image-Based Linux and Boot Integrity Devroom @ FOSDEM 2027
 
 ---
 
-Image-based operating systems, from Android and ChromeOS to embedded devices, rely on a chain of
+Image-based operating systems, from Android and ChromeOS to embedded devices, rely on a chain of 
 boot-integrity mechanisms: verified boot, file-system integrity, measured boot and A/B updates. Each
 mechanism stops only certain attackers, and only while what lies beneath it (firmware, boot loader,
 signing keys) can be trusted. Both limits are hard to see in practice. Production stacks are too
@@ -30,13 +30,18 @@ on QEMU's 'virt' RISC-V machine with Linux v6.18, U-Boot v2026.10 and OpenSBI 1.
 over a FIT configuration covers the kernel, its device tree, its command line and, through a dm-verity root hash, 
 every block of a read-only EROFS root mounted without an initramfs. Two slots enable A/B updates with fallback, and 
 U-Boot records each boot (kernel, device tree, and command line) into a software TPM, whose PCR 1 and PCR 8 values are 
-predicted from the build outputs alone. Scripted tests show that none of the offline attacks runs modified code: tampered 
+predicted from the build outputs alone. 
+
+Scripted tests show that none of the offline attacks runs modified code: tampered 
 blocks trigger a kernel panic; altered, re-signed or unsigned boot images are refused; and a damaged update falls back to 
 the previous version. At the stock U-Boot console, two bypasses succeed: booting FIT components directly, and setting 
 'bootargs', which replaces the signed command line after verification and boots the genuine image without dm-verity. 
-Measured boot only records the second bypass, while a U-Boot build with no prompt closes both.
+Measured boot records only the second bypass, while a U-Boot build with no prompt closes both.
 
-Finally, limitations are identified, with each open gap mapped to a testable extension for hands-on coursework and research.
+We relate the results to the UAPI specifications: the root and verity partitions use the Discoverable Partitions types, 
+and U-Boot's measurements, which the Linux TPM PCR Registry does not cover, record what booted but not whether it was 
+verified. Finally, limitations of the current version of RIVET are identified, with each open gap mapped to a testable 
+extension for hands-on coursework and research.
 
 ---
 
