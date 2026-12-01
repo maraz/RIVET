@@ -3,8 +3,8 @@
 #
 # usage: ./boot-step.sh [--work DIR] [--locked | --shell]
 #
-# - Shows which versions are installed, then boots. You are logged in as root automatically;
-#   leave with "poweroff -f" or Ctrl-a x.
+# - Shows which versions are installed and the partitions with their type UUIDs, then boots.
+#   You are logged in as root automatically; leave with "poweroff -f" or Ctrl-a x.
 # - --locked boots with the locked U-Boot (no countdown, no prompt; if nothing verifies it resets
 #   again and again: leave with Ctrl-a x).
 # - --shell boots nothing. It opens a bash in the build directory with P and install_primary set
@@ -63,11 +63,14 @@ installed() {
 PRIMARY=$(installed primary.itb)
 FALLBACK=$(installed fallback.itb)
 [ "$PRIMARY" != none ] || die "no primary.itb on the disk: run ./image-steps.sh 6 first (HOWTO.md step 6)"
+TABLE=$("$P/part.sh" table | sed 's/^/     /')
 
 cat <<EOF
 == Step 7: booting $WORK/disk.img with $UBOOT ($(strings "$UBOOT" | grep -m1 '^U-Boot 20' || echo '?'))
    primary.itb:  $PRIMARY
    fallback.itb: $FALLBACK
+   Partitions (root and verity types from the Discoverable Partitions Specification):
+$TABLE
    Logged in as root automatically. Things to try:
      grep IMAGE /etc/os-release      IMAGE_ID=alpine-ibd, IMAGE_VERSION=<n>
      mount | head -1                 /dev/root on / type erofs (ro,...)

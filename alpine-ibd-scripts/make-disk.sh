@@ -13,4 +13,4 @@ name=root-b,   size=160MiB, type=72EC70A6-CF74-40E6-BD49-4BDA08E8F224, attrs="GU
 name=verity-b, size=16MiB,  type=B6ED5582-440B-4209-B8DA-5FF7C419EA3D, attrs="GUID:60"
 PART
 truncate -s 64M boot.fat && mkfs.vfat -n BOOT boot.fat >/dev/null
-sfdisk -l disk.img
+"$(dirname "$0")/part.sh" table

@@ -7,7 +7,9 @@
 # - For each check it prints what to expect and what to type, runs the host commands, and boots
 #   QEMU on your terminal for you to drive. Quit QEMU with Ctrl-a x whenever it stops or loops.
 #   Afterwards the step 8 layout is checked and put back if needed, also after Ctrl-C or an error.
-# - Self-contained: The commands are copied from HOWTO.md step 9; Uses <repository>/work.
+# - Self-contained: no Python and nothing from tests/. The commands are copied from HOWTO.md
+#   step 9; ./demo-step.sh reads them from the document instead, and adds an unattended --auto.
+# - Uses <repository>/work.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -171,6 +173,8 @@ over and over. No key, not even Ctrl-C, gives a prompt, so 9.4 cannot be done."
 
 echo "== HOWTO.md step 9 by hand"
 echo "   Five checks, each starting from the step 8 layout and putting it back at the end."
+echo "   Partitions (root and verity types from the Discoverable Partitions Specification):"
+$P/part.sh table | sed 's/^/     /'
 SUMMARY=()
 for i in "${!CHECKS[@]}"; do
   c=${CHECKS[$i]}
@@ -187,4 +191,3 @@ done
 line=$(printf '%s  ' "${SUMMARY[@]}")
 printf '\n== %s\n' "${line%  }"
 case "${SUMMARY[*]}" in *FAILED*) exit 1 ;; esac
-
