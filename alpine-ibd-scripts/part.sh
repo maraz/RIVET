@@ -1,7 +1,21 @@
 #!/bin/sh -e
 # usage: ./part.sh write <partition-name> <file> | ./part.sh start <partition-name>
-start() { sfdisk -d disk.img | awk -v n="\"$1\"" '{for(i=1;i<=NF;i++) if($i=="name="n) f=1} f{for(i=1;i<=NF;i++) if($i=="start="){gsub(",","",$(i+1)); print $(i+1); exit}}'; }
+# Works on disk.img in the current directory. write refuses a file larger than the partition:
+# dd would carry on into the next one (another slot) and report success.
+usage() { echo "usage: $0 write <partition-name> <file> | $0 start <partition-name>" >&2; exit 2; }
+fail() { echo "$0: $*" >&2; exit 1; }
+# get NAME KEY: the start= or size= value, in sectors, of the GPT partition named NAME
+get() { sfdisk -d disk.img | awk -v n="\"$1\"" -v k="$2=" '{for(i=1;i<=NF;i++) if($i=="name="n) f=1} f{for(i=1;i<=NF;i++) if($i==k){gsub(",","",$(i+1)); print $(i+1); exit}}'; }
+start() {
+  [ -f disk.img ] || fail "no disk.img in $PWD"
+  S=$(get "$1" start); [ -n "$S" ] || fail "disk.img has no partition named '$1'"
+}
 case $1 in
-  start) start "$2" ;;
-  write) S=$(start "$2"); [ -n "$S" ]; dd if="$3" of=disk.img bs=512 seek="$S" conv=notrunc status=none; echo "wrote $3 to $2 at sector $S" ;;
+  start) [ $# -eq 2 ] || usage; start "$2"; echo "$S" ;;
+  write) [ $# -eq 3 ] || usage; start "$2"
+         [ -f "$3" ] || fail "$3 is not a file"
+         N=$(( $(get "$2" size) * 512 )); L=$(stat -c %s "$3")
+         [ "$L" -le "$N" ] || fail "$3 ($L bytes) does not fit in $2 ($N bytes)"
+         dd if="$3" of=disk.img bs=512 seek="$S" conv=notrunc status=none; echo "wrote $3 to $2 at sector $S" ;;
+  *) usage ;;
 esac
