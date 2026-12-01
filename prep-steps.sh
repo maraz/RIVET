@@ -10,7 +10,7 @@
 #   it again. Delete an output to redo it. The signing key and an existing disk.img are never
 #   replaced: images signed with the key, and versions installed on the disk, would be lost.
 # - Command output goes to <work>/logs/prep-step-N.log; the end of the log is shown on failure.
-# - --work DIR builds somewhere other than <repository>/work.
+# - --work DIR builds somewhere other than <repository>/work (the tests use <repository>/work).
 set -euo pipefail
 
 LINUX_TAG=v6.18.65
@@ -51,6 +51,15 @@ step() {
   say "== Step $1: $2 (log: $LOG)"
   : > "$LOG"
 }
+
+# -- a build directory the later steps can use ------------------------------------------------
+# Refused now rather than after the downloads and builds: kbuild (steps 2-3) stops on a space or
+# colon in its source path; swtpm (qemu-run.sh: step 5 and every boot) splits its options at
+# commas, and its socket path must fit in 107 bytes (sun_path is 108, with the final NUL).
+case $WORK in *[[:space:]:,]*) die "build directory '$WORK': the path must not contain spaces, colons or commas" ;; esac
+SOCK=$WORK/tpm/swtpm-sock
+SOCK_LEN=$(printf %s "$SOCK" | wc -c)
+[ "$SOCK_LEN" -le 107 ] || die "build directory '$WORK' is too long: swtpm's socket $SOCK would be $SOCK_LEN bytes (at most 107)"
 
 # -- tools from HOWTO.md step 0 -----------------------------------------------------------------
 missing=()
