@@ -166,24 +166,42 @@ $P/predict-pcr.py out/Image.gz out/os-2.dtb        # computed on the host from t
 PCR 1 (device tree: command line and root hash) and PCR 8 (kernel) must equal the prediction. PCR 0
 holds U-Boot's version string; PCR 9 is the same on every boot. Note the PCR 1 value for 9.4.
 
-### 9.4 The standard U-Boot prompt can switch dm-verity off, and PCR 1 shows it
+### 9.4 The standard U-Boot prompt bypasses verified boot in two ways; the PCRs show only one
 
 ```bash
 OFF=$(grep -abo 'Welcome to Alpine!' out/root-2.erofs | head -1 | cut -d: -f1)
 S=$($P/part.sh start root-b)
 printf 'Pwned!!' | dd of=disk.img bs=1 seek=$((S*512 + OFF)) conv=notrunc status=none   # as in 9.1
-$P/qemu-run.sh control.dtb
+$P/qemu-run.sh control.dtb                         # 1: replace the signed command line
 #   (press a key at "Hit any key to stop autoboot", then at the => prompt:)
 #   setenv bootargs console=ttyS0 earlycon=sbi ro root=/dev/vda4 rootwait
 #   boot
 #   cat /sys/class/tpm/tpm0/pcr-sha256/1
 #   poweroff -f
 $P/part.sh write root-b out/root-2.erofs           # repair slot B
+sed '/signature-1 {/,/};/d' out/image-2.its > out/unsigned-2.its   # version 2, signature removed
+(cd out && mkimage -f unsigned-2.its unsigned-2.itb > /dev/null)
+mdel -i boot.fat ::/fallback.itb && install_primary out/unsigned-2.itb   # nothing valid left
+$P/qemu-run.sh control.dtb                         # 2: refused, then booted by its parts
+#   (at the => prompt that follows "No bootable image found":)
+#   load virtio 0:1 ${kernel_addr_r} /primary.itb
+#   bootm ${kernel_addr_r}:kernel - ${kernel_addr_r}:fdt
+#   for i in 1 8; do echo "PCR$i $(cat /sys/class/tpm/tpm0/pcr-sha256/$i)"; done
+#   poweroff -f
+mcopy -o -i boot.fat out/image-1.itb ::/fallback.itb && install_primary out/image-2.itb   # restore
+$P/predict-pcr.py out/Image.gz out/os-2.dtb        # what a normal version 2 boot measures
 ```
 
-The genuine version 2 passes every signature check, but U-Boot replaces its signed command line
-with yours. No dm-verity device is built, and the login shows `Pwned!! to Alpine!` without an
-error. PCR 1 differs from 9.3, so a remote verifier would notice.
+In the first run, the genuine version 2 passes every signature check, but U-Boot replaces its
+signed command line with yours. No dm-verity device is built, and the login shows
+`Pwned!! to Alpine!` without an error. PCR 1 differs from 9.3, so a remote verifier would notice.
+
+In the second run, U-Boot refuses the unsigned image and, with no fallback left, stops at its
+prompt. Booted by its parts, the same image starts with no signature check: no `sha256,rsa2048`
+line appears, only the kernel and device-tree hashes are checked, and version 2 boots. PCR 1 and
+PCR 8 equal the prediction printed at the end (and 9.3): measured boot records which kernel and
+device tree booted, not whether they were verified, so this boot looks normal. A changed kernel or
+device tree would change PCR 8 or PCR 1.
 
 ### 9.5 The locked U-Boot offers no prompt
 
