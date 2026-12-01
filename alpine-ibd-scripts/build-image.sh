@@ -2,7 +2,18 @@
 # usage: ./build-image.sh <version> <slot: a|b>
 # Produces out/root-<version>.erofs, out/root-<version>.verity and the signed
 # boot image out/image-<version>.itb, whose command line pins the verity root hash.
+usage() { echo "usage: $0 <version> <slot: a|b>" >&2; exit 2; }
+# Both arguments end up in a sed script, in file names, in the .its source and
+# (the slot) in the signed kernel command line, so accept only what all of them
+# take literally: the slot is a or b; the version uses the characters os-release
+# allows for IMAGE_VERSION (0-9 a-z . _ -), starts with a letter or digit and is
+# at most 32 long. LC_ALL=C makes the ranges below mean ASCII only.
+export LC_ALL=C
+[ $# -eq 2 ] || usage
 V=$1; S=$2
+case $S in a|b) ;; *) usage ;; esac
+case $V in ''|[!0-9a-z]*|*[!0-9a-z._-]*) usage ;; esac
+[ ${#V} -le 32 ] || usage
 mkdir -p out
 # Alpine's etc/os-release is a symlink to ../usr/lib/os-release. Edit the real
 # file: sed -i on the link would replace it with a copy that then diverges.
