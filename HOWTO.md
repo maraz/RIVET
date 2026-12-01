@@ -13,14 +13,14 @@
 ```bash
 sudo apt-get install -y qemu-system-riscv u-boot-tools device-tree-compiler gcc-riscv64-linux-gnu \
   make bison flex bc libssl-dev libgnutls28-dev swig python3-dev python3-setuptools swtpm swtpm-tools \
-  tpm2-tools cryptsetup-bin erofs-utils mtools dosfstools fdisk git openssl perl python3-pexpect \
+  tpm2-tools cryptsetup-bin erofs-utils mtools dosfstools fdisk git openssl perl \
   curl gnupg
 ```
 
 ## 1. Fetch this repository and set up the build directory
 
 ```bash
-git clone git@github.com:maraz/RIVET.git rivet
+git clone https://github.com/maraz/RIVET.git rivet
 cd rivet && mkdir work && cd work                  # all later commands run in rivet/work
 P=../alpine-ibd-scripts
 install_primary() { mcopy -o -i boot.fat "$1" ::/primary.itb && $P/part.sh write boot boot.fat; }

@@ -123,7 +123,7 @@ here. References follow each part.
 | EROFS | Read-only root file system image | 
 | TCG, TPM 2.0, swtpm, tpm2-tools | Measurement record, event log, basis for attestation and sealing | 
 | Alpine Linux, BusyBox | User space | 
-| GPT, FAT, mtools, pexpect | Disk layout, boot partition, test harness | 
+| GPT, FAT, mtools | Disk layout, boot partition | 
 
 ### RISC-V, SBI and OpenSBI
 
@@ -365,13 +365,10 @@ References:
   slot without depending on device numbering.
 - **FAT** holds the boot partition, which U-Boot reads natively. **mtools** (`mcopy`, `mdel`) edit
   the FAT image as an ordinary file, without mounting it and without root rights.
-- **pexpect** drives the QEMU serial console from Python: `tests/console.py` waits for console
-  messages and types at the prompt as a person would.
 
 References:
 - UEFI specification (GPT disk layout is chapter 5): <https://uefi.org/specifications>
 - GNU mtools: <https://www.gnu.org/software/mtools/>
-- pexpect: <https://pexpect.readthedocs.io/en/stable/>
 
 ### Related designs and further reading
 

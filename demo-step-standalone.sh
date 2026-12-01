@@ -7,8 +7,7 @@
 # - For each check it prints what to expect and what to type, runs the host commands, and boots
 #   QEMU on your terminal for you to drive. Quit QEMU with Ctrl-a x whenever it stops or loops.
 #   Afterwards the step 8 layout is checked and put back if needed, also after Ctrl-C or an error.
-# - Self-contained: no Python and nothing from tests/. The commands are copied from HOWTO.md
-#   step 9; Uses <repository>/work.
+# - Self-contained: The commands are copied from HOWTO.md step 9; Uses <repository>/work.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

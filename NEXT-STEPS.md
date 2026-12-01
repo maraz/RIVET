@@ -52,12 +52,11 @@ The usual design, as in Android verified boot, has three parts:
     off if it is lower. An old image cannot skip its own check, because dm-verity protects it. It is
     weaker, though: the old kernel has already run, and `tpm2-tools` must be in the image.
 - **Keeping fallback working.**
-  - Raise the minimum only in the commit step of section 8.3, once the new version has booted
-    successfully.
+  - Raise the minimum only once the new version has booted successfully.
   - During the trial boot the old version stays allowed, so fallback still works. After the commit,
     copy the new version into the fallback slot.
-- **Complements.** Retiring a signing key (section 8.8) blocks everything signed with it at once.
-  Attestation policy (section 8.5) can detect retired versions by their PCR values even where nothing
+- **Complements.** Retiring a signing key blocks everything signed with it at once.
+  Attestation policy can detect retired versions by their PCR values even where nothing
   enforces it.
 - *Test:* set the minimum to 2 and install version 1 as primary with no fallback. U-Boot must refuse
   it while version 2 still boots.
@@ -76,7 +75,7 @@ The usual design, as in Android verified boot, has three parts:
   then becomes another counted attempt.
 - **Confirm success from user space.**
   - At the end of `rc.sysinit`, or after a health check, reset the counter and make the trial version
-    permanent. This is also the commit step of section 8.2.
+    permanent. 
   - A version that boots but cannot reach that point is abandoned automatically after `bootlimit`
     attempts.
 - *Test:* corrupt root-b under a valid version 2. After `bootlimit` panics and resets, version 1 must
@@ -85,7 +84,7 @@ The usual design, as in Android verified boot, has three parts:
 ## 8.4 Keep the boot loader closed (L4)
 
 - **Ship only the locked build.** Keep the standard build for development, signed with a different
-  key (section 8.8), so a development U-Boot cannot boot production images.
+  key, so a development U-Boot cannot boot production images.
 - **Make the command line unchangeable, even with a prompt.**
   - U-Boot's environment access flags can mark a variable read-only, through `.flags` in the default
     environment or `CFG_ENV_FLAGS_LIST_STATIC` in the board header. For example `bootargs:sr` makes
@@ -95,7 +94,6 @@ The usual design, as in Android verified boot, has three parts:
   DHCP boot target, which is why `CMD_NET` and `CMD_DHCP` had to stay. Redefine `BOOT_TARGET_DEVICES`,
   or supply a custom default environment, and they can go.
 - **Keep measured boot as the backstop.** Attack 9 showed that PCR 1 records exactly what was changed.
-  Section 8.5 turns that record into a consequence.
 - *Test:* on a U-Boot that still has a prompt but sets `bootargs:sr`, `setenv bootargs …` must be
   refused.
 
@@ -112,14 +110,14 @@ The usual design, as in Android verified boot, has three parts:
   `tpm2_quote` and `tpm2_checkquote` demonstrate this end to end; frameworks such as Keylime run it
   as a service. A device showing the PCR 1 of attack 9 fails attestation.
 - **Local enforcement by sealing.**
-  - Seal a secret, such as the data-partition key of section 8.6, to a TPM policy over PCR 1 and 8.
+  - Seal a secret, such as the data-partition key, to a TPM policy over PCR 1 and 8.
     Only the expected kernel, command line and root hash can unseal it.
   - Because every release changes PCR 1, a fixed PCR policy would break on update. Use an *authorised*
     policy instead (`TPM2_PolicyAuthorize`): the release process signs each new set of expected PCR
     values, and the TPM accepts any set signed by the release key.
-  - Adding an NV condition (`TPM2_PolicyNV`) against the minimum version of section 8.2 also locks
+  - Adding an NV condition (`TPM2_PolicyNV`) against the minimum version also locks
     old versions out of the secret.
-- **Mind PCR 0.** Until U-Boot is built reproducibly (section 8.1), leave PCR 0 out of policies, or
+- **Mind PCR 0.** Until U-Boot is built reproducibly, leave PCR 0 out of policies, or
   pin it per U-Boot release.
 - *Test:* unsealing works on version 1 and version 2, and fails after the `bootargs` bypass of attack 9.
 
@@ -131,7 +129,7 @@ The usual design, as in Android verified boot, has three parts:
   - `/etc` stays in the image; `OVERLAY_FS` is already in the kernel if a writable `/etc` layer is
     ever needed.
 - **Encrypt it, and bind it to the verified OS.** Format it with LUKS2 (dm-crypt) and keep the key
-  sealed in the TPM as in section 8.5. A stolen disk then reveals nothing, and an image that does not
+  sealed in the TPM. A stolen disk then reveals nothing, and an image that does not
   measure correctly cannot read the state. dm-integrity, or LUKS2 with authenticated encryption, also
   detects tampering with the stored data.
 - **Factory reset** becomes: discard the sealed key and reformat the partition.
@@ -147,8 +145,8 @@ The usual design, as in Android verified boot, has three parts:
 - **Write an update agent for the guest** that does what Phase 8 did from the host:
   1. Download the root image, the hash tree and the signed FIT for the idle slot.
   2. Write the two slot partitions, then set the new `primary.itb` with the old one as `fallback.itb`.
-  3. Reboot into a trial boot (section 8.3) and commit after the health check, which also raises the
-     rollback minimum (section 8.2).
+  3. Reboot into a trial boot and commit after the health check, which also raises the
+     rollback minimum.
 
   There is no need to verify the signature on the device before writing: U-Boot will refuse a bad
   image. The agent should check the download's integrity, though, to avoid wasting a trial boot.
@@ -168,8 +166,7 @@ The usual design, as in Android verified boot, has three parts:
     /signature required-mode any`) selects whether *any* or *all* required keys must verify.
   - `any` allows signing with an old or new key during a rollover. `all` enforces two signatures, for
     example from two people.
-  - Retiring a key means shipping a control device tree without it. With section 8.1 that is a signed
-    update of `u-boot.itb`.
+  - Retiring a key means shipping a control device tree without it (signed update of `u-boot.itb`).
 - **Make builds reproducible.** With reproducible builds anyone can rebuild a release and check that
   the signed image matches the published source.
 - *Test:* an image signed with a retired key is refused, and one signed through the HSM boots.
@@ -214,7 +211,7 @@ The usual design, as in Android verified boot, has three parts:
 | SoC | System on Chip |
 | SPL | U-Boot's Secondary Program Loader: a small first stage that loads the rest |
 | swtpm | Software TPM emulator connected to QEMU |
-| TCG | Trusted Computing Group (TPM and event-log standards, section 10.7); also QEMU's Tiny Code Generator (CPU emulation, section 10.2) |
+| TCG | Trusted Computing Group (TPM and event-log standards); also QEMU's Tiny Code Generator (CPU emulation) |
 | TFTP | Trivial File Transfer Protocol |
 | TIS | TPM Interface Specification (`tpm_tis` driver, `tpm-tis-device` in QEMU) |
 | TPM | Trusted Platform Module |

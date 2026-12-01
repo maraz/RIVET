@@ -2,7 +2,7 @@
 
 Manolis Marazakis (Institute of Computer Science - FORH) | email: maraz@ics.forth.gr
    
-Abstract submitted to Image-Based Linux and Boot Integrity Devroom @ FOSDEM 27 -- Nov. 30, 2027
+Abstract submitted to Image-Based Linux and Boot Integrity Devroom @ FOSDEM 27 -- Dec. 1, 2026
    
 [ https://uapi-group.org/conferences/conferences/2027-01-30__fosdem-devroom/ ]
 
@@ -15,7 +15,7 @@ signing keys) can be trusted. Both limits are hard to see in practice. Productio
 large to examine end-to-end, while textbook accounts stop at the mechanisms. RISC-V, increasingly
 popular in teaching and research, lacks a small, open reference that shows how the essential pieces 
 are composed, which attacks they stop and where they fail. This work presents a demonstrator of
-core concepts of boot integrity in a RISC-V Linux environment, for education and research enablement purposes.
+core concepts of boot integrity in a RISC-V Linux environment, as a base for education and experimentation.
 
 The threat model in this work considers three assets for protection: (i) the code to be executed, (ii) the 
 security configuration on the kernel command-line, and (iii) evidence of which image has booted. It considers 
@@ -25,8 +25,8 @@ the boot-loader console command-line. In this work we assume that the firmware, 
 and build host are trusted, not verified. Runtime kernel exploits, hardware and fault attacks, denial of service, 
 confidentiality and rollback remain out of scope of this demonstrator. 
 
-We extend an existing walk-through of basic steps into RIVET, a scripted testbed: an image-based Alpine Linux 
-on an emulated RISC-V platform with Linux kernel v6.18, U-Boot v2026.10 and OpenSBI 1.8. One RSA signature 
+We extend an existing walk-through of basic steps into RIVET, a scripted testbed: an image-based Alpine Linux
+on an emulated (QEMU-based) RISC-V platform with Linux kernel v6.18, U-Boot v2026.10 and OpenSBI 1.8. One RSA signature 
 over a FIT configuration covers the kernel, its device tree, its command-line and, through a dm-verity root hash, 
 every block of a read-only EROFS root mounted without an initramfs. Two slots enable A/B updates with fallback, and 
 U-Boot records each boot (kernel, device tree, and command-line) into a software TPM, whose PCRs are predicted from 
