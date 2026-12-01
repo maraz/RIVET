@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run HOWTO.md step 9 by hand, with bash alone: the five checks (dm-verity, verified boot with
-# fallback, measured boot, the bootargs bypass, the locked U-Boot). Needs steps 1-8.
+# fallback, measured boot, the two prompt bypasses, the locked U-Boot). Needs steps 1-8.
 #
 # usage: ./demo-step-standalone.sh [CHECK ...]     CHECK: 1 2 3 4 5 (or 9.1 ... 9.5); default all
 #
@@ -106,14 +106,15 @@ declare -A TITLE=(   # one line per check: what it shows (also its heading)
   [9.1]="A changed root file system is caught (dm-verity)"
   [9.2]="Only images signed with your key boot; the previous version takes over (verified boot)"
   [9.3]="The TPM records what booted, and the host predicts it (measured boot)"
-  [9.4]="The standard U-Boot prompt can switch dm-verity off, and PCR 1 shows it"
+  [9.4]="The standard U-Boot prompt bypasses verified boot in two ways; the PCRs show only one"
   [9.5]="The locked U-Boot offers no prompt"
 )
 declare -A DOES=(    # one line per check: what it does, for the list at the start
   [9.1]="overwrite 7 bytes of /etc/motd in slot B's root, boot: dm-verity panics on reading it"
   [9.2]="sign version 2 with another key, boot: U-Boot refuses it and boots version 1"
   [9.3]="boot, read PCRs 0, 1, 8 and 9, compare PCRs 1 and 8 with the host's prediction"
-  [9.4]="overwrite /etc/motd in slot B's root, replace bootargs at the U-Boot prompt: no dm-verity"
+  [9.4]="replace bootargs at the prompt: no dm-verity, PCR 1 changes; then boot an unsigned
+          image by its parts: no signature check, PCRs as in a normal boot"
   [9.5]="boot with the locked U-Boot, then with only the other key's image: resets forever"
 )
 begin() {            # begin NUM EXPECTED
@@ -164,14 +165,27 @@ every boot. Note the PCR 1 value for 9.4."
 
 check_9.4() {
   begin 9.4 \
-"The genuine version 2 passes every signature check, but U-Boot replaces its signed command
-line with yours. No dm-verity device is built, and the login shows Pwned!! to Alpine!
-without an error. PCR 1 differs from 9.3, so a remote verifier would notice."
+"First run: the genuine version 2 passes every signature check, but U-Boot replaces its signed
+command line with yours. No dm-verity device is built, and the login shows Pwned!! to Alpine!
+without an error. PCR 1 differs from 9.3, so a remote verifier would notice.
+Second run: U-Boot refuses the unsigned image and, with no fallback left, stops at its prompt.
+Booted by its parts, the same image starts with no signature check (no sha256,rsa2048 line),
+and version 2 boots. PCR 1 and PCR 8 equal the prediction printed at the end (and 9.3):
+measured boot records which kernel and device tree booted, not whether they were verified."
   host "${TAMPER[@]}" || return
   boot "" -- '(press a key at "Hit any key to stop autoboot", then at the => prompt:)' \
        "setenv bootargs console=ttyS0 earlycon=sbi ro root=/dev/vda4 rootwait" "boot" \
        "cat /sys/class/tpm/tpm0/pcr-sha256/1" "poweroff -f"
-  host '$P/part.sh write root-b out/root-2.erofs' || return
+  host '$P/part.sh write root-b out/root-2.erofs' \
+       "sed '/signature-1 {/,/};/d' out/image-2.its > out/unsigned-2.its" \
+       '(cd out && mkimage -f unsigned-2.its unsigned-2.itb > /dev/null)' \
+       'mdel -i boot.fat ::/fallback.itb && install_primary out/unsigned-2.itb' || return
+  boot "" -- '(at the => prompt that follows "No bootable image found":)' \
+       'load virtio 0:1 ${kernel_addr_r} /primary.itb' \
+       'bootm ${kernel_addr_r}:kernel - ${kernel_addr_r}:fdt' \
+       'for i in 1 8; do echo "PCR$i $(cat /sys/class/tpm/tpm0/pcr-sha256/$i)"; done' "poweroff -f"
+  host 'mcopy -o -i boot.fat out/image-1.itb ::/fallback.itb && install_primary out/image-2.itb' \
+       '$P/predict-pcr.py out/Image.gz out/os-2.dtb' || return
 }
 
 check_9.5() {
